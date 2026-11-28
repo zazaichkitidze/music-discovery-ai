@@ -1218,46 +1218,47 @@ function buildLocalRecommendation(mood) {
   }).sort((a, b) => b.score - a.score);
 
   const primary = scored[0].item;
-  const similar = scored
-    .slice(1)
-    .filter(x => x.item.group === primary.group)
-    .slice(0, 2)
-    .map(x => ({
-      Track_ID: x.item.trackId,
-      Title: x.item.trackTitle,
-      Artist: x.item.artist,
-      Genre: x.item.genre,
-      URL: x.item.url
-    }));
+  const primaryGenreWords = primary.genre
+    .toLowerCase()
+    .split(/[,/]+/)
+    .map(s => s.trim())
+    .filter(Boolean);
 
-  const alternative = scored
-    .slice(1)
-    .filter(x => x.item.group !== primary.group)
-    .slice(0, 2)
-    .map(x => ({
-      Track_ID: x.item.trackId,
-      Title: x.item.trackTitle,
-      Artist: x.item.artist,
-      Genre: x.item.genre,
-      URL: x.item.url
-    }));
+  const sharesGenre = (candidate) => {
+    const cGenre = candidate.genre.toLowerCase();
+    return primaryGenreWords.some(word => cGenre.includes(word));
+  };
+
+  const others = LOCAL_TRACK_CATALOG.filter(x => x.trackId !== primary.trackId);
+
+  const sameGenreMatches = others.filter(x => sharesGenre(x));
+  const similarPool = sameGenreMatches.length
+    ? [...sameGenreMatches, ...others.filter(x => !sharesGenre(x))]
+    : others;
+
+  const diffGenreMatches = others.filter(x => !sharesGenre(x));
+  const altPool = diffGenreMatches.length ? diffGenreMatches : others;
+
+  const toTrackObj = (x) => ({
+    Track_ID: x.trackId,
+    Title: x.trackTitle,
+    Artist: x.artist,
+    Genre: x.genre,
+    URL: x.url
+  });
+
+  const similar = similarPool.slice(0, 2).map(toTrackObj);
+  const alternative = altPool.slice(0, 2).map(toTrackObj);
 
   return {
     ok: true,
     source: "local-catalog",
-    track: {
-      Track_ID: primary.trackId,
-      Title: primary.trackTitle,
-      Artist: primary.artist,
-      Genre: primary.genre,
-      URL: primary.url
-    },
+    track: toTrackObj(primary),
     explanation: `AI სერვისის პასუხის დაყოვნების ან შეცდომის გამო, ტრეკი ლოკალური ბაზიდან შეირჩა განწყობის („${mood}“) მიხედვით.`,
     similarTracks: similar,
     alternativeTracks: alternative
   };
 }
-
 document.getElementById("findTrackBtn").addEventListener("click", async () => {
   const mood = moodInput.value.trim();
   const statusEl = document.getElementById("moodStatus");
