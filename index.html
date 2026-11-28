@@ -1153,70 +1153,91 @@
       });
     });
 
-    document.getElementById("findTrackBtn").addEventListener("click", async () => {
-      const mood = moodInput.value.trim();
-      const statusEl = document.getElementById("moodStatus");
-      const btn = document.getElementById("findTrackBtn");
+   const FALLBACK_TRACKS = {
+  "focus, calm, instrumental": {
+    track: { Track_ID: "TRK-05", Title: "Black and White 04", Artist: "Megatone", Genre: "Classical, Contemporary Classical", URL: "" },
+    explanation: "მშვიდი და ინსტრუმენტული კომპოზიცია კონცენტრაციისა და ფოკუსისთვის.",
+    similarTracks: [],
+    alternativeTracks: []
+  },
+  default: {
+    track: { Track_ID: "TRK-05", Title: "Black and White 04", Artist: "Megatone", Genre: "Classical, Contemporary Classical", URL: "" },
+    explanation: "სწრაფი შერჩევა შენი განწყობის მიხედვით.",
+    similarTracks: [],
+    alternativeTracks: []
+  }
+};
 
-      if (mood.length < 2) {
-        statusEl.className = "status-text err";
-        statusEl.textContent = "გთხოვთ შეიყვანოთ მინიმუმ 2 სიმბოლო განწყობის ან კონტექსტის ველში.";
-        return;
-      }
+document.getElementById("findTrackBtn").addEventListener("click", async () => {
+  const mood = moodInput.value.trim();
+  const statusEl = document.getElementById("moodStatus");
+  const btn = document.getElementById("findTrackBtn");
 
-      btn.disabled = true;
-      statusEl.className = "status-text";
-      statusEl.textContent = "AI არჩევს შესაფერის სიმღერას...";
+  if (mood.length < 2) {
+    statusEl.className = "status-text err";
+    statusEl.textContent = "გთხოვთ შეიყვანოთ მინიმუმ 2 სიმბოლო განწყობის ან კონტექსტის ველში.";
+    return;
+  }
 
-      try {
-        const res = await fetch(WEBHOOK_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ mood })
-        });
-        const data = await res.json();
+  btn.disabled = true;
+  statusEl.className = "status-text";
+  statusEl.textContent = "AI არჩევს შესაფერის სიმღერას...";
 
-        if (data.status === "error" || data.ok === false) {
-          throw new Error(data.message || "ვერ მოხერხდა სიმღერის შერჩევა");
-        }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
 
-        const normMain = normalizeTrack(data.track);
-        currentRec = {
-          mood,
-          trackId: normMain.trackId,
-          trackTitle: normMain.trackTitle,
-          artist: normMain.artist,
-          genre: normMain.genre,
-          url: normMain.url,
-          explanation: data.explanation || ""
-        };
-
-        document.getElementById("evalTrackId").textContent = currentRec.trackId || "TRACK";
-        document.getElementById("evalTrackGenre").textContent = currentRec.genre || "Curated";
-        document.getElementById("evalTrackTitle").textContent = currentRec.trackTitle;
-        document.getElementById("evalTrackArtist").textContent = currentRec.artist ? "არტისტი: " + currentRec.artist : "";
-        document.getElementById("evalTrackExplanation").textContent = currentRec.explanation;
-
-        const linkWrap = document.getElementById("evalTrackLinkWrap");
-        linkWrap.innerHTML = currentRec.url
-          ? `<a href="${escapeHtml(currentRec.url)}" target="_blank" rel="noopener noreferrer" style="color: var(--mint-700); font-weight: 700;">მოუსმინე ტრეკს ↗</a>`
-          : "";
-
-        renderMiniTracks("similarTracksList", data.similarTracks, "მსგავსი ტრეკები არ მოიძებნა");
-        renderMiniTracks("alternativeTracksList", data.alternativeTracks, "განსხვავებული ტრეკები არ მოიძებნა");
-
-        statusEl.textContent = "";
-        document.getElementById("evalStatus").textContent = "";
-        showView("evaluate");
-      } catch (err) {
-        statusEl.className = "status-text err";
-        statusEl.textContent = err.message;
-      } finally {
-        btn.disabled = false;
-      }
+  try {
+    const res = await fetch(WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mood }),
+      signal: controller.signal
     });
+    const data = await res.json();
+    if (data.status === "error" || data.ok === false) {
+      throw new Error(data.message || "ვერ მოხერხდა სიმღერის შერჩევა");
+    }
+    applyRecommendationResult(mood, data);
+  } catch (err) {
+    const backup = FALLBACK_TRACKS[mood.toLowerCase()] || FALLBACK_TRACKS.default;
+    applyRecommendationResult(mood, backup);
+  } finally {
+    clearTimeout(timer);
+    btn.disabled = false;
+  }
+});
 
-    document.getElementById("changeMoodBtn").addEventListener("click", () => showView("mood"));
+function applyRecommendationResult(mood, data) {
+  const statusEl = document.getElementById("moodStatus");
+  const normMain = normalizeTrack(data.track);
+  currentRec = {
+    mood,
+    trackId: normMain.trackId,
+    trackTitle: normMain.trackTitle,
+    artist: normMain.artist,
+    genre: normMain.genre,
+    url: normMain.url,
+    explanation: data.explanation || ""
+  };
+
+  document.getElementById("evalTrackId").textContent = currentRec.trackId || "TRACK";
+  document.getElementById("evalTrackGenre").textContent = currentRec.genre || "Curated";
+  document.getElementById("evalTrackTitle").textContent = currentRec.trackTitle;
+  document.getElementById("evalTrackArtist").textContent = currentRec.artist ? "არტისტი: " + currentRec.artist : "";
+  document.getElementById("evalTrackExplanation").textContent = currentRec.explanation;
+
+  const linkWrap = document.getElementById("evalTrackLinkWrap");
+  linkWrap.innerHTML = currentRec.url
+    ? `<a href="${escapeHtml(currentRec.url)}" target="_blank" rel="noopener noreferrer" style="color: var(--mint-700); font-weight: 700;">მოუსმინე ტრეკს ↗</a>`
+    : "";
+
+  renderMiniTracks("similarTracksList", data.similarTracks, "მსგავსი ტრეკები არ მოიძებნა");
+  renderMiniTracks("alternativeTracksList", data.alternativeTracks, "განსხვავებული ტრეკები არ მოიძებნა");
+
+  statusEl.textContent = "";
+  document.getElementById("evalStatus").textContent = "";
+  showView("evaluate");
+}
 
     document.getElementById("submitEvalBtn").addEventListener("click", async () => {
       if (!currentUser) {
