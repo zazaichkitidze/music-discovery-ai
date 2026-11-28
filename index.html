@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Music Discovery AI</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0b1120; color: #f8fafc; padding: 24px; }
+    .wrap { max-width: 780px; margin: 0 auto; }
+    .card { background: #111827; border: 1px solid #1f2937; border-radius: 14px; padding: 22px; margin-bottom: 18px; }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    .muted { color: #94a3b8; font-size: 14px; margin: 0 0 16px; }
+    label { display: block; font-size: 13px; color: #cbd5e1; margin-bottom: 6px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .chip { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 7px 12px; border-radius: 999px; cursor: pointer; font-size: 13px; }
+    .chip:hover, .chip.active { background: #2563eb; border-color: #2563eb; color: #fff; }
+    input, select { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; background: #0b1120; color: #f8fafc; margin-bottom: 12px; font-size: 14px; }
+    button { border: none; border-radius: 8px; padding: 10px 16px; font-weight: 600; cursor: pointer; font-size: 14px; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-save { background: #16a34a; color: #fff; }
+    .box { display: none; margin-top: 16px; padding: 16px; border-radius: 10px; background: #0b1120; border: 1px solid #1f2937; }
+    .tag { display: inline-block; font-size: 12px; background: #172554; color: #93c5fd; padding: 3px 9px; border-radius: 6px; margin-right: 6px; margin-bottom: 6px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .msg { margin-top: 10px; font-size: 13px; min-height: 18px; }
+    .meta { margin-top: 10px; font-size: 12px; color: #64748b; }
+    a { color: #60a5fa; text-decoration: none; font-weight: 600; }
+    a:hover { text-decoration: underline; }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Music Discovery AI</h1>
+      <p class="muted">Mood and context music recommender using Free Music Archive CC tracks</p>
+
+      <label>Quick Moods</label>
+      <div class="chips" id="chips">
+        <button type="button" class="chip" data-v="focus, calm, instrumental">Focus and Calm</button>
+        <button type="button" class="chip" data-v="energetic, rock, upbeat">Energetic / Rock</button>
+        <button type="button" class="chip" data-v="calm, melancholic, reflective">Calm / Reflective</button>
+        <button type="button" class="chip" data-v="nostalgic, playful, pop">Nostalgic / Pop</button>
+        <button type="button" class="chip" data-v="expressive, experimental, jazz">Jazz / Experimental</button>
+      </div>
+
+      <label for="moodInput">Mood or Context</label>
+      <input id="moodInput" type="text" placeholder="e.g. calm study, energetic, jazz" />
+
+      <button type="button" class="btn-primary" id="askBtn">Get Recommendation</button>
+      <div class="msg" id="askMsg"></div>
+
+      <div class="box" id="resultBox">
+        <div id="tags"></div>
+        <h2 id="title" style="margin: 6px 0 4px; font-size: 20px;"></h2>
+        <div id="artist" class="muted" style="margin-bottom: 10px;"></div>
+        <p id="explanation" style="margin: 0 0 8px; line-height: 1.5;"></p>
+        <div id="note" style="font-size: 13px; color: #cbd5e1;"></div>
+        <div style="margin-top: 10px;">
+          <a id="url" href="#" target="_blank" rel="noopener noreferrer">Open Track on Free Music Archive</a>
+        </div>
+        <div class="meta" id="meta"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin: 0 0 6px; font-size: 19px;">Log Evaluation</h2>
+      <p class="muted">Rate the recommendation and save to Google Sheets Evaluations</p>
+
+      <div class="grid">
+        <div>
+          <label for="score">Match Score (1-5)</label>
+          <select id="score">
+            <option value="5">5 - Exact match</option>
+            <option value="4">4 - Good match</option>
+            <option value="3">3 - Okay</option>
+            <option value="2">2 - Weak match</option>
+            <option value="1">1 - Not a match</option>
+          </select>
+        </div>
+        <div>
+          <label for="clarity">Explanation Clear</label>
+          <select id="clarity">
+            <option value="Yes">Yes</option>
+            <option value="Partially">Partially</option>
+            <option value="No">No</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="button" class="btn-save" id="saveBtn">Save Evaluation</button>
+      <div class="msg" id="saveMsg"></div>
+    </div>
+  </div>
+
+  <script>
+    const ENDPOINT = "https://script.google.com/macros/s/AKfycbxrp80KlZXySc_owPyf1qeycv-fOQ5wxKGBOM_IxjpF5R3omDiPtZLx9gDSmPllgRM7w/exec";
+    let lastTrack = null;
+    let lastExplanation = "";
+
+    document.querySelectorAll("#chips .chip").forEach(function(el) {
+      el.addEventListener("click", function() {
+        document.querySelectorAll("#chips .chip").forEach(function(c) {
+          c.classList.remove("active");
+        });
+        el.classList.add("active");
+        document.getElementById("moodInput").value = el.getAttribute("data-v");
+      });
+    });
+
+    function setMsg(id, text, color) {
+      const el = document.getElementById(id);
+      el.style.color = color;
+      el.textContent = text;
+    }
+
+    async function requestTrack() {
+      const mood = document.getElementById("moodInput").value.trim();
+      if (!mood) {
+        setMsg("askMsg", "Please enter a mood or select a quick mood button.", "#f87171");
+        return;
+      }
+
+      const btn = document.getElementById("askBtn");
+      btn.disabled = true;
+      setMsg("askMsg", "Loading recommendation...", "#93c5fd");
+
+      try {
+        const res = await fetch(ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "recommend", mood: mood })
+        });
+        const data = await res.json();
+        if (data.status !== "ok") {
+          throw new Error(data.message || "Request failed");
+        }
+
+        lastTrack = data.track || {};
+        lastExplanation = data.explanation || "";
+
+        document.getElementById("resultBox").style.display = "block";
+        document.getElementById("tags").innerHTML =
+          '<span class="tag">' + (lastTrack.Track_ID || "") + "</span>" +
+          '<span class="tag">' + (lastTrack.Genre || "") + "</span>" +
+          '<span class="tag">' + (lastTrack.License || "") + "</span>";
+        document.getElementById("title").textContent = lastTrack.Title || "";
+        document.getElementById("artist").textContent = "Artist: " + (lastTrack.Artist || "");
+        document.getElementById("explanation").textContent = lastExplanation;
+        document.getElementById("note").textContent = lastTrack.Sample_Note ? "Note: " + lastTrack.Sample_Note : "";
+        document.getElementById("url").href = lastTrack.Audio_URL || "#";
+        document.getElementById("meta").textContent =
+          "Source: " + (data.source || "Free Music Archive + Google Sheets") +
+          (data.updatedAt ? " | Updated: " + data.updatedAt : "");
+
+        setMsg("askMsg", "Recommendation ready.", "#4ade80");
+      } catch (err) {
+        setMsg("askMsg", "Error: " + err.message, "#f87171");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function saveEval() {
+      if (!lastTrack) {
+        setMsg("saveMsg", "Get a recommendation first before saving an evaluation.", "#f87171");
+        return;
+      }
+
+      const mood = document.getElementById("moodInput").value.trim();
+      const matchScore = document.getElementById("score").value;
+      const explanationClear = document.getElementById("clarity").value;
+
+      const btn = document.getElementById("saveBtn");
+      btn.disabled = true;
+      setMsg("saveMsg", "Saving to Google Sheets...", "#93c5fd");
+
+      try {
+        const res = await fetch(ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "evaluate",
+            mood: mood,
+            trackTitle: lastTrack.Title || "",
+            explanation: lastExplanation,
+            matchScore: matchScore,
+            explanationClear: explanationClear
+          })
+        });
+        const data = await res.json();
+        if (data.status !== "saved") {
+          throw new Error(data.message || "Failed to save");
+        }
+
+        setMsg("saveMsg", "Saved to Evaluations sheet.", "#4ade80");
+      } catch (err) {
+        setMsg("saveMsg", "Error: " + err.message, "#f87171");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById("askBtn").addEventListener("click", requestTrack);
+    document.getElementById("saveBtn").addEventListener("click", saveEval);
+  </script>
+</body>
+</html>
