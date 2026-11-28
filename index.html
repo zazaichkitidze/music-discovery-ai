@@ -1153,188 +1153,225 @@
       });
     });
 
-    const LOCAL_TRACK_CATALOG = [
-      {
-        trackId: "TRK-01",
-        trackTitle: "Midnight Study Pulse",
-        artist: "Koba",
-        genre: "Ambient, Lo-Fi",
-        url: "",
-        moods: ["focus", "calm", "study", "night", "instrumental", "მშვიდი", "ფოკუსი", "სწავლა"],
-        group: "calm"
-      },
-      {
-        trackId: "TRK-05",
-        trackTitle: "Black and White 04",
-        artist: "Megatone",
-        genre: "Classical, Contemporary Classical",
-        url: "",
-        moods: ["focus", "calm", "melancholic", "reflective", "instrumental", "საღამო", "ფიქრი"],
-        group: "calm"
-      },
-      {
-        trackId: "TRK-08",
-        trackTitle: "09 Saudade Nostalgia",
-        artist: "Maxim Novak",
-        genre: "Instrumental, Cinematic",
-        url: "",
-        moods: ["calm", "nostalgic", "reflective", "warm", "ნოსტალგია", "მელოდიური"],
-        group: "calm"
-      },
-      {
-        trackId: "TRK-11",
-        trackTitle: "Iron Pulse Drive",
-        artist: "Vektor Unit",
-        genre: "Electronic, Synth",
-        url: "",
-        moods: ["energetic", "upbeat", "workout", "drive", "ენერგიული", "ვარჯიში"],
-        group: "energetic"
-      },
-      {
-        trackId: "TRK-14",
-        trackTitle: "Vietnam",
-        artist: "Here Comes A Big Black Cloud!!",
-        genre: "Rock, Indie-Rock",
-        url: "",
-        moods: ["energetic", "rock", "loud", "upbeat", "როკი", "დინამიკური"],
-        group: "energetic"
-      },
-      {
-        trackId: "TRK-17",
-        trackTitle: "shopogolichka",
-        artist: "CODESCORN",
-        genre: "Hip-Hop, Alternative Hip-Hop",
-        url: "",
-        moods: ["nostalgic", "pop", "warm", "groove", "თბილი", "პოპი"],
-        group: "energetic"
-      }
-    ];
+   const LOCAL_TRACK_CATALOG = [
+  {
+    trackId: "TRK-01",
+    trackTitle: "Midnight Study Pulse",
+    artist: "Koba",
+    genre: "Ambient, Lo-Fi",
+    url: "",
+    moods: ["focus", "calm", "study", "night", "instrumental", "მშვიდი", "ფოკუსი", "სწავლა"],
+    group: "calm"
+  },
+  {
+    trackId: "TRK-05",
+    trackTitle: "Black and White 04",
+    artist: "Megatone",
+    genre: "Classical, Contemporary Classical",
+    url: "",
+    moods: ["focus", "calm", "melancholic", "reflective", "instrumental", "საღამო", "ფიქრი"],
+    group: "calm"
+  },
+  {
+    trackId: "TRK-08",
+    trackTitle: "09 Saudade Nostalgia",
+    artist: "Maxim Novak",
+    genre: "Instrumental, Cinematic",
+    url: "",
+    moods: ["calm", "nostalgic", "reflective", "warm", "ნოსტალგია", "მელოდიური"],
+    group: "calm"
+  },
+  {
+    trackId: "TRK-11",
+    trackTitle: "Iron Pulse Drive",
+    artist: "Vektor Unit",
+    genre: "Electronic, Synth",
+    url: "",
+    moods: ["energetic", "upbeat", "workout", "drive", "ენერგიული", "ვარჯიში"],
+    group: "energetic"
+  },
+  {
+    trackId: "TRK-14",
+    trackTitle: "Vietnam",
+    artist: "Here Comes A Big Black Cloud!!",
+    genre: "Rock, Indie-Rock",
+    url: "",
+    moods: ["energetic", "rock", "loud", "upbeat", "როკი", "დინამიკური"],
+    group: "energetic"
+  },
+  {
+    trackId: "TRK-17",
+    trackTitle: "shopogolichka",
+    artist: "CODESCORN",
+    genre: "Hip-Hop, Alternative Hip-Hop",
+    url: "",
+    moods: ["nostalgic", "pop", "warm", "groove", "თბილი", "პოპი"],
+    group: "energetic"
+  }
+];
 
-    function buildLocalRecommendation(mood) {
-      const q = mood.toLowerCase();
-      const scored = LOCAL_TRACK_CATALOG.map(item => {
-        const score = item.moods.reduce((acc, tag) => acc + (q.includes(tag.toLowerCase()) ? 1 : 0), 0);
-        return { item, score };
-      }).sort((a, b) => b.score - a.score);
+function buildLocalRecommendation(mood) {
+  const q = mood.toLowerCase();
+  const scored = LOCAL_TRACK_CATALOG.map(item => {
+    const score = item.moods.reduce((acc, tag) => acc + (q.includes(tag.toLowerCase()) ? 1 : 0), 0);
+    return { item, score };
+  }).sort((a, b) => b.score - a.score);
 
-      const primary = scored[0].item;
-      const primaryGenreWords = primary.genre
-        .toLowerCase()
-        .split(/[,/]+/)
-        .map(s => s.trim())
-        .filter(Boolean);
+  const primary = scored[0].item;
+  const primaryGenreWords = primary.genre
+    .toLowerCase()
+    .split(/[,/]+/)
+    .map(s => s.trim())
+    .filter(Boolean);
 
-      const sharesGenre = (candidate) => {
-        const cGenre = candidate.genre.toLowerCase();
-        return primaryGenreWords.some(word => cGenre.includes(word));
-      };
+  const sharesGenre = (candidate) => {
+    const cGenre = candidate.genre.toLowerCase();
+    return primaryGenreWords.some(word => cGenre.includes(word));
+  };
 
-      const others = LOCAL_TRACK_CATALOG.filter(x => x.trackId !== primary.trackId);
+  const others = LOCAL_TRACK_CATALOG.filter(x => x.trackId !== primary.trackId);
 
-      const sameGenreMatches = others.filter(x => sharesGenre(x));
-      const similarPool = sameGenreMatches.length
-        ? [...sameGenreMatches, ...others.filter(x => !sharesGenre(x))]
-        : others;
+  const sameGenreMatches = others.filter(x => sharesGenre(x));
+  const similarPool = sameGenreMatches.length
+    ? [...sameGenreMatches, ...others.filter(x => !sharesGenre(x))]
+    : others;
 
-      const diffGenreMatches = others.filter(x => !sharesGenre(x));
-      const altPool = diffGenreMatches.length ? diffGenreMatches : others;
+  const diffGenreMatches = others.filter(x => !sharesGenre(x));
+  const altPool = diffGenreMatches.length ? diffGenreMatches : others;
 
-      const toTrackObj = (x) => ({
-        Track_ID: x.trackId,
-        Title: x.trackTitle,
-        Artist: x.artist,
-        Genre: x.genre,
-        URL: x.url
-      });
+  const toTrackObj = (x) => ({
+    Track_ID: x.trackId,
+    Title: x.trackTitle,
+    Artist: x.artist,
+    Genre: x.genre,
+    URL: x.url
+  });
 
-      const similar = similarPool.slice(0, 2).map(toTrackObj);
-      const alternative = altPool.slice(0, 2).map(toTrackObj);
+  const similar = similarPool.slice(0, 2).map(toTrackObj);
+  const alternative = altPool.slice(0, 2).map(toTrackObj);
 
-      return {
-        ok: true,
-        source: "local-catalog",
-        track: toTrackObj(primary),
-        explanation: `AI სერვისის პასუხის დაყოვნების ან შეცდომის გამო, ტრეკი ლოკალური ბაზიდან შეირჩა განწყობის („${mood}“) მიხედვით.`,
-        similarTracks: similar,
-        alternativeTracks: alternative
-      };
-    }
+  return {
+    ok: true,
+    source: "local-catalog",
+    track: toTrackObj(primary),
+    explanation: `AI სერვისის პასუხის დაყოვნების ან შეცდომის გამო, ტრეკი ლოკალური ბაზიდან შეირჩა განწყობის („${mood}“) მიხედვით.`,
+    similarTracks: similar,
+    alternativeTracks: alternative
+  };
+}
+document.getElementById("findTrackBtn").addEventListener("click", async () => {
+  const mood = moodInput.value.trim();
+  const statusEl = document.getElementById("moodStatus");
+  const btn = document.getElementById("findTrackBtn");
 
-    document.getElementById("findTrackBtn").addEventListener("click", async () => {
-      const mood = moodInput.value.trim();
-      const statusEl = document.getElementById("moodStatus");
-      const btn = document.getElementById("findTrackBtn");
+  if (mood.length < 2) {
+    statusEl.className = "status-text err";
+    statusEl.textContent = "გთხოვთ შეიყვანოთ მინიმუმ 2 სიმბოლო განწყობის ან კონტექსტის ველში.";
+    return;
+  }
 
-      if (mood.length < 2) {
-        statusEl.className = "status-text err";
-        statusEl.textContent = "გთხოვთ შეიყვანოთ მინიმუმ 2 სიმბოლო განწყობის ან კონტექსტის ველში.";
-        return;
-      }
+  btn.disabled = true;
+  statusEl.className = "status-text";
+  statusEl.textContent = "AI არჩევს შესაფერის სიმღერას...";
 
-      btn.disabled = true;
-      statusEl.className = "status-text";
-      statusEl.textContent = "AI არჩევს შესაფერის სიმღერას...";
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 7000);
 
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 7000);
-
-      try {
-        const res = await fetch(WEBHOOK_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ mood }),
-          signal: controller.signal
-        });
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        const data = await res.json();
-        if (data.status === "error" || data.ok === false || !data.track) {
-          throw new Error(data.message || "AI პასუხი არასრულია");
-        }
-        applyRecommendationResult(mood, data);
-      } catch (err) {
-        const localData = buildLocalRecommendation(mood);
-        applyRecommendationResult(mood, localData);
-      } finally {
-        clearTimeout(timer);
-        btn.disabled = false;
-      }
+  try {
+    const res = await fetch(WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mood }),
+      signal: controller.signal
     });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    const data = await res.json();
+    if (data.status === "error" || data.ok === false || !data.track) {
+      throw new Error(data.message || "AI პასუხი არასრულია");
+    }
+    applyRecommendationResult(mood, data);
+  } catch (err) {
+    const localData = buildLocalRecommendation(mood);
+    applyRecommendationResult(mood, localData);
+  } finally {
+    clearTimeout(timer);
+    btn.disabled = false;
+  }
+});
 
-    function applyRecommendationResult(mood, data) {
-      const statusEl = document.getElementById("moodStatus");
-      const normMain = normalizeTrack(data.track);
-      currentRec = {
-        mood,
-        trackId: normMain.trackId,
-        trackTitle: normMain.trackTitle,
-        artist: normMain.artist,
-        genre: normMain.genre,
-        url: normMain.url,
-        explanation: data.explanation || ""
-      };
+function applyRecommendationResult(mood, data) {
+  const statusEl = document.getElementById("moodStatus");
+  const normMain = normalizeTrack(data.track);
+  currentRec = {
+    mood,
+    trackId: normMain.trackId,
+    trackTitle: normMain.trackTitle,
+    artist: normMain.artist,
+    genre: normMain.genre,
+    url: normMain.url,
+    explanation: data.explanation || ""
+  };
 
-      document.getElementById("evalTrackId").textContent = currentRec.trackId || "TRACK";
-      document.getElementById("evalTrackGenre").textContent = currentRec.genre || "Curated";
-      document.getElementById("evalTrackTitle").textContent = currentRec.trackTitle;
-      document.getElementById("evalTrackArtist").textContent = currentRec.artist ? "არტისტი: " + currentRec.artist : "";
-      document.getElementById("evalTrackExplanation").textContent = currentRec.explanation;
+  document.getElementById("evalTrackId").textContent = currentRec.trackId || "TRACK";
+  document.getElementById("evalTrackGenre").textContent = currentRec.genre || "Curated";
+  document.getElementById("evalTrackTitle").textContent = currentRec.trackTitle;
+  document.getElementById("evalTrackArtist").textContent = currentRec.artist ? "არტისტი: " + currentRec.artist : "";
+  document.getElementById("evalTrackExplanation").textContent = currentRec.explanation;
 
-      const linkWrap = document.getElementById("evalTrackLinkWrap");
-      linkWrap.innerHTML = currentRec.url
-        ? `<a href="${escapeHtml(currentRec.url)}" target="_blank" rel="noopener noreferrer" style="color: var(--mint-700); font-weight: 700;">მოუსმინე ტრეკს ↗</a>`
-        : "";
+  const linkWrap = document.getElementById("evalTrackLinkWrap");
+  linkWrap.innerHTML = currentRec.url
+    ? `<a href="${escapeHtml(currentRec.url)}" target="_blank" rel="noopener noreferrer" style="color: var(--mint-700); font-weight: 700;">მოუსმინე ტრეკს ↗</a>`
+    : "";
 
-      renderMiniTracks("similarTracksList", data.similarTracks, "მსგავსი ტრეკები არ მოიძებნა");
-      renderMiniTracks("alternativeTracksList", data.alternativeTracks, "განსხვავებული ტრეკები არ მოიძებნა");
+  renderMiniTracks("similarTracksList", data.similarTracks, "მსგავსი ტრეკები არ მოიძებნა");
+  renderMiniTracks("alternativeTracksList", data.alternativeTracks, "განსხვავებული ტრეკები არ მოიძებნა");
 
-      statusEl.textContent = "";
-      document.getElementById("evalStatus").textContent = "";
-      showView("evaluate");
-      };
+  statusEl.textContent = "";
+  document.getElementById("evalStatus").textContent = "";
+  showView("evaluate");
+}
+  } catch (err) {
+    const backup = FALLBACK_TRACKS[mood.toLowerCase()] || FALLBACK_TRACKS.default;
+    applyRecommendationResult(mood, backup);
+  } finally {
+    clearTimeout(timer);
+    btn.disabled = false;
+  }
+});
 
-    document.getElementById("changeMoodBtn").addEventListener("click", () => showView("mood"));
+function applyRecommendationResult(mood, data) {
+  const statusEl = document.getElementById("moodStatus");
+  const normMain = normalizeTrack(data.track);
+  currentRec = {
+    mood,
+    trackId: normMain.trackId,
+    trackTitle: normMain.trackTitle,
+    artist: normMain.artist,
+    genre: normMain.genre,
+    url: normMain.url,
+    explanation: data.explanation || ""
+  };
+
+  document.getElementById("evalTrackId").textContent = currentRec.trackId || "TRACK";
+  document.getElementById("evalTrackGenre").textContent = currentRec.genre || "Curated";
+  document.getElementById("evalTrackTitle").textContent = currentRec.trackTitle;
+  document.getElementById("evalTrackArtist").textContent = currentRec.artist ? "არტისტი: " + currentRec.artist : "";
+  document.getElementById("evalTrackExplanation").textContent = currentRec.explanation;
+
+  const linkWrap = document.getElementById("evalTrackLinkWrap");
+  linkWrap.innerHTML = currentRec.url
+    ? `<a href="${escapeHtml(currentRec.url)}" target="_blank" rel="noopener noreferrer" style="color: var(--mint-700); font-weight: 700;">მოუსმინე ტრეკს ↗</a>`
+    : "";
+
+  renderMiniTracks("similarTracksList", data.similarTracks, "მსგავსი ტრეკები არ მოიძებნა");
+  renderMiniTracks("alternativeTracksList", data.alternativeTracks, "განსხვავებული ტრეკები არ მოიძებნა");
+
+  statusEl.textContent = "";
+  document.getElementById("evalStatus").textContent = "";
+  showView("evaluate");
+}
 
     document.getElementById("submitEvalBtn").addEventListener("click", async () => {
       if (!currentUser) {
