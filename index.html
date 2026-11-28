@@ -393,7 +393,26 @@
       padding: 20px;
       margin: 18px 0 20px;
     }
+.track-showcase.clickable {
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
 
+    .track-showcase.clickable:hover {
+      border-color: var(--mint-600);
+      box-shadow: 0 10px 24px rgba(5, 150, 105, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .mini-track-item.clickable {
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .mini-track-item.clickable:hover {
+      border-color: var(--mint-600);
+      background: var(--mint-50);
+    }
     .album-art {
       width: 110px;
       height: 110px;
@@ -962,31 +981,41 @@
     }
 
     function renderMiniTracks(containerId, list, emptyText) {
-      const el = document.getElementById(containerId);
-      if (!el) return;
-      const items = Array.isArray(list) ? list : [];
-      if (!items.length) {
-        el.innerHTML = `<div class="mini-track-item"><span style="color: var(--muted);">${escapeHtml(emptyText)}</span></div>`;
-        return;
-      }
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  const items = Array.isArray(list) ? list : [];
+  if (!items.length) {
+    el.innerHTML = `<div class="mini-track-item"><span style="color: var(--muted);">${escapeHtml(emptyText)}</span></div>`;
+    return;
+  }
 
-      el.innerHTML = items.map(raw => {
-        const item = normalizeTrack(raw);
-        const meta = [item.artist, item.genre].filter(Boolean).join(" • ");
-        const linkHtml = item.url
-          ? `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" style="color: var(--mint-700); font-weight: 700; white-space: nowrap;">მოსმენა ↗</a>`
-          : "";
-        return `
-          <div class="mini-track-item">
-            <div>
-              <strong>${escapeHtml(item.trackTitle)}</strong>
-              ${meta ? `<div style="font-size: 0.78rem; color: var(--muted);">${escapeHtml(meta)}</div>` : ""}
-            </div>
-            ${linkHtml}
-          </div>
-        `;
-      }).join("");
-    }
+  el.innerHTML = items.map(raw => {
+    const item = normalizeTrack(raw);
+    const trackUrl = (item.url || "").trim();
+    const meta = [item.artist, item.genre].filter(Boolean).join(" • ");
+    const linkHtml = trackUrl
+      ? `<a href="${escapeHtml(trackUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" style="color: var(--mint-700); font-weight: 700; white-space: nowrap;">მოსმენა ↗</a>`
+      : "";
+    const clickAttr = trackUrl
+      ? `data-url="${escapeHtml(trackUrl)}" title="გახსენი სიმღერის გვერდი"`
+      : "";
+    return `
+      <div class="mini-track-item ${trackUrl ? "clickable" : ""}" ${clickAttr}>
+        <div>
+          <strong>${escapeHtml(item.trackTitle)}</strong>
+          ${meta ? `<div style="font-size: 0.78rem; color: var(--muted);">${escapeHtml(meta)}</div>` : ""}
+        </div>
+        ${linkHtml}
+      </div>
+    `;
+  }).join("");
+
+  el.querySelectorAll(".mini-track-item[data-url]").forEach(card => {
+    card.addEventListener("click", () => {
+      window.open(card.dataset.url, "_blank", "noopener,noreferrer");
+    });
+  });
+}
 
     function showView(name) {
       Object.values(views).forEach(v => v.classList.remove("active"));
@@ -1300,37 +1329,55 @@
       }
     });
 
-    function applyRecommendationResult(mood, data) {
-      const statusEl = document.getElementById("moodStatus");
-      const normMain = normalizeTrack(data.track);
-      currentRec = {
-        mood,
-        trackId: normMain.trackId,
-        trackTitle: normMain.trackTitle,
-        artist: normMain.artist,
-        genre: normMain.genre,
-        url: normMain.url,
-        explanation: data.explanation || ""
-      };
+   function applyRecommendationResult(mood, data) {
+  const statusEl = document.getElementById("moodStatus");
+  const normMain = normalizeTrack(data.track);
+  currentRec = {
+    mood,
+    trackId: normMain.trackId,
+    trackTitle: normMain.trackTitle,
+    artist: normMain.artist,
+    genre: normMain.genre,
+    url: normMain.url,
+    explanation: data.explanation || ""
+  };
 
-      document.getElementById("evalTrackId").textContent = currentRec.trackId || "TRACK";
-      document.getElementById("evalTrackGenre").textContent = currentRec.genre || "Curated";
-      document.getElementById("evalTrackTitle").textContent = currentRec.trackTitle;
-      document.getElementById("evalTrackArtist").textContent = currentRec.artist ? "არტისტი: " + currentRec.artist : "";
-      document.getElementById("evalTrackExplanation").textContent = currentRec.explanation;
+  const showcaseEl = document.querySelector("#viewEvaluate .track-showcase");
+  const trackUrl = (currentRec.url || "").trim();
 
-      const linkWrap = document.getElementById("evalTrackLinkWrap");
-      linkWrap.innerHTML = currentRec.url
-        ? `<a href="${escapeHtml(currentRec.url)}" target="_blank" rel="noopener noreferrer" style="color: var(--mint-700); font-weight: 700;">მოუსმინე ტრეკს ↗</a>`
-        : "";
+  document.getElementById("evalTrackId").textContent = currentRec.trackId || "TRACK";
+  document.getElementById("evalTrackGenre").textContent = currentRec.genre || "Curated";
+  document.getElementById("evalTrackTitle").textContent = currentRec.trackTitle;
+  document.getElementById("evalTrackArtist").textContent = currentRec.artist ? "არტისტი: " + currentRec.artist : "";
+  document.getElementById("evalTrackExplanation").textContent = currentRec.explanation;
 
-      renderMiniTracks("similarTracksList", data.similarTracks, "მსგავსი ტრეკები არ მოიძებნა");
-      renderMiniTracks("alternativeTracksList", data.alternativeTracks, "განსხვავებული ტრეკები არ მოიძებნა");
+  const linkWrap = document.getElementById("evalTrackLinkWrap");
+  if (trackUrl) {
+    showcaseEl.classList.add("clickable");
+    showcaseEl.title = "დააჭირე სიმღერის გვერდზე გადასასვლელად";
+    showcaseEl.onclick = (e) => {
+      if (e.target.closest("a")) return;
+      window.open(trackUrl, "_blank", "noopener,noreferrer");
+    };
+    linkWrap.innerHTML = `
+      <a href="${escapeHtml(trackUrl)}" target="_blank" rel="noopener noreferrer" style="color: var(--mint-700); font-weight: 700;">
+        გახსენი სიმღერის გვერდი ↗
+      </a>
+    `;
+  } else {
+    showcaseEl.classList.remove("clickable");
+    showcaseEl.removeAttribute("title");
+    showcaseEl.onclick = null;
+    linkWrap.innerHTML = `<span style="color: var(--muted); font-size: 0.85rem;">ამ ტრეკისთვის გვერდის ბმული არ არის მიბმული</span>`;
+  }
 
-      statusEl.textContent = "";
-      document.getElementById("evalStatus").textContent = "";
-      showView("evaluate");
-    }
+  renderMiniTracks("similarTracksList", data.similarTracks, "მსგავსი ტრეკები არ მოიძებნა");
+  renderMiniTracks("alternativeTracksList", data.alternativeTracks, "განსხვავებული ტრეკები არ მოიძებნა");
+
+  statusEl.textContent = "";
+  document.getElementById("evalStatus").textContent = "";
+  showView("evaluate");
+}
 
     document.getElementById("changeMoodBtn").addEventListener("click", () => showView("mood"));
 
