@@ -8,7 +8,7 @@
 ## Live Links & Project Resources
 
 * **Live Web App (GitHub Pages):** `https://zazaichkitidze.github.io/music-discovery-ai/`
-* **Presentation Deck:** ``
+* **Presentation Deck:** `GreenWave AI — Pitch Deck (1).pptx`
 * **Survey / Research Form:** `https://docs.google.com/forms/d/e/1FAIpQLSdaeCWokwb-n5P0-pzYaqclD8Pg9REFo1MNEw6Jgmjmzv9Waw/viewform`
 * **Google Sheets Dataset:** `https://docs.google.com/spreadsheets/d/1f6asX41uZQr10h4XgX7Kaq61WtS5mpX6HA9RYCHVm3I/edit?usp=sharing`
 * **n8n Workflow JSON:** ``
