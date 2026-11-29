@@ -1,0 +1,257 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "greenwave-recommend",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "914e9808-7dc3-4c26-b826-6e3eba481a97",
+      "name": "Webhook",
+      "webhookId": "5a306412-4ea8-453d-8cb2-476597841fda"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "90ebc661-e2c5-4602-a5ea-ffe20c78c5f9",
+              "leftValue": "={{ ($json.body?.mood ?? $json.mood ?? '').toString().trim().length }}",
+              "rightValue": 2,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        224,
+        0
+      ],
+      "id": "fcb4aa2d-790d-4450-9a6e-54e747fe4c4a",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"status\": \"error\",\n  \"message\": \"გთხოვთ შეიყვანოთ მინიმუმ 2 სიმბოლო განწყობის ან კონტექსტის ველში.\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        448,
+        96
+      ],
+      "id": "68b2a2a0-67e1-4a74-93ed-54b435c887a7",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1f6asX41uZQr10h4XgX7Kaq61WtS5mpX6HA9RYCHVm3I",
+          "mode": "list",
+          "cachedResultName": "Music Discovery AI",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1f6asX41uZQr10h4XgX7Kaq61WtS5mpX6HA9RYCHVm3I/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Tracks",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1f6asX41uZQr10h4XgX7Kaq61WtS5mpX6HA9RYCHVm3I/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        -96
+      ],
+      "id": "de320885-b54a-418d-bc99-80e203acbcda",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Ay4UREugRPj2bSWQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=მომხმარებლის განწყობა: {{ $('Webhook').item.json.body.mood }}\nხელმისაწვდომი ტრეკები (Tracks): {{ JSON.stringify($items('Get row(s) in sheet').map(i => i.json)) }}\n\nშეარჩიე საუკეთესო მთავარი სიმღერა, 2 მსგავსი სტილის სიმღერა და 2 განსხვავებული სტილის სიმღერა მხოლოდ მოცემული სიიდან და დააბრუნე მხოლოდ სუფთა JSON:\n{\n  \"trackId\": \"TRK-01\",\n  \"explanation\": \"მოკლე ქართული ახსნა\",\n  \"similarIds\": [\"TRK-02\", \"TRK-03\"],\n  \"alternativeIds\": [\"TRK-04\", \"TRK-05\"]\n}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "dfd0703f-5e2e-4c7e-a2f3-7c7285eae73c",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        576,
+        112
+      ],
+      "id": "036cfca8-33ef-4416-a7b3-0f5b26afc7cd",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const tracks = $items('Get row(s) in sheet').map((item) => item.json);\nconst agentOutput = $input.first().json.output ?? $input.first().json.text ?? $input.first().json;\n\nlet parsed = {};\nif (typeof agentOutput === 'string') {\n  const cleaned = agentOutput.replace(/```json|```/gi, '').trim();\n  const match = cleaned.match(/\\{[\\s\\S]*\\}/);\n  parsed = JSON.parse(match ? match[0] : cleaned);\n} else if (agentOutput && typeof agentOutput === 'object') {\n  parsed = agentOutput;\n}\n\nconst trackMap = new Map();\nfor (const t of tracks) {\n  const id = String(t.Track_ID ?? t.track_id ?? t.id ?? '').trim();\n  if (id) {\n    trackMap.set(id, t);\n  }\n}\n\nconst mainId = String(parsed.trackId ?? '').trim();\nconst mainTrack = trackMap.get(mainId) ?? tracks[0] ?? null;\nconst mainTrackId = mainTrack ? String(mainTrack.Track_ID ?? mainTrack.track_id ?? mainTrack.id ?? '').trim() : '';\n\nconst similarIds = Array.isArray(parsed.similarIds) ? parsed.similarIds : [];\nconst alternativeIds = Array.isArray(parsed.alternativeIds) ? parsed.alternativeIds : [];\n\nconst similarTracks = similarIds\n  .map((id) => trackMap.get(String(id).trim()))\n  .filter((t) => t && String(t.Track_ID ?? t.track_id ?? t.id ?? '').trim() !== mainTrackId)\n  .slice(0, 2);\n\nconst alternativeTracks = alternativeIds\n  .map((id) => trackMap.get(String(id).trim()))\n  .filter((t) => t && String(t.Track_ID ?? t.track_id ?? t.id ?? '').trim() !== mainTrackId)\n  .slice(0, 2);\n\nreturn [\n  {\n    json: {\n      ok: true,\n      track: mainTrack,\n      explanation: parsed.explanation ?? 'შერჩეულია თქვენი განწყობის მიხედვით.',\n      similarTracks,\n      alternativeTracks,\n      source: 'n8n + Google Sheets (Tracks) + Gemini AI Agent',\n      updatedAt: new Date().toISOString(),\n    },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        -96
+      ],
+      "id": "2f7d1396-c51e-4d91-be39-8a7d5246d96e",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1264,
+        -96
+      ],
+      "id": "acc746be-bd93-4977-86c7-e56326d81fb8",
+      "name": "Respond to Webhook1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "786fd29f-31d4-4ea1-80d3-ac4d750e3d06",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7a4ce9f6c22af5b56cb950ea8575ec379a4e0deb89849f4dec6a7c5f5d789614"
+  },
+  "nodeGroups": [],
+  "id": "tkBZokVXIlR8up73",
+  "tags": []
+}
